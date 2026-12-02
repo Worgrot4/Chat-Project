@@ -2,11 +2,10 @@ import multiprocessing as mp
 import socket as so
 
 numAllowedUsers = 10
-
-def childprocess(queue: mp.Queue, id: int, start: int):
+def add_process(q: mp.Queue, text: str):
+    q.put(str)
+def childprocess(queue: mp.Queue, id: int, start: int): # Responding back and forth with adding
     x=2
-def add_process(q: mp.Queue):
-    q.put([])
 
 def mainprocess():
     print("Server starting up")
@@ -37,7 +36,6 @@ if __name__ == '__main__':
     for i in range(numAllowedUsers):
         p = mp.Process(target=childprocess, args=(queue, i+1,0))
         processes.append(p)
-        add_process(queue)
         p.start()
 
     # Main processes split here
@@ -45,6 +43,5 @@ if __name__ == '__main__':
     users = outPQ.get_queue()
 
     p = mp.Process(target=addingProcess, args=(users,queue))
-    add_process(queue)
     p.start()
     mainprocess()
