@@ -1,0 +1,10 @@
+# to upload
+git add -A
+git commit -am "Whatever text you want here"
+git push
+
+# to download
+git pull
+
+
+
