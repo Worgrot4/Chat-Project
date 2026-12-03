@@ -28,6 +28,9 @@ if __name__ == '__main__':
     print("Server open to clients")
 
     while True:
+        for txt in arr[0]:
+            print(txt)
+        arr[0].clear()
 
         read, write, nthn = se.select(users, users, [], 0)  # timeout=0 for non-blocking poll
         for sockets in read:
@@ -37,6 +40,7 @@ if __name__ == '__main__':
                 users.append(conn)
                 arr.append([])
                 names.append("")
+                print("User joined")
                 # names.append(str(conn.recv(1024).decode()))
                 # Handle new connection
             else:
@@ -59,11 +63,7 @@ if __name__ == '__main__':
                 else:
                     add_process(arr, f"{names[i]}:\n{str(data.decode(errors="replace"))}", i)
         for sockets in write:
-            if s is sockets:
-                for txt in arr[0]:
-                    print(txt)
-                arr[0].clear()
-            elif sockets in users:
+            if sockets in users:
                 i = users.index(sockets)
                 try:
                     for j in range(len(arr[i])):
@@ -73,7 +73,6 @@ if __name__ == '__main__':
                             arr[i][0] = txt[n:]
                             break
                         arr[i].pop(0)
-                        
                 except BlockingIOError:
                     continue
                 except OSError:
