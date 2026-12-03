@@ -1,62 +1,69 @@
-import multiprocessing as mp
 import socket as so
 import select as se
 
-# server is your listening socket
-
+global numAllowedUsers
 numAllowedUsers = 10
-def add_process(qlist: list[mp.Queue], text: str, id: int):
-    for i in range(len(qlist)):
-        if i!=id-1:
-            qlist[i].put(text)
 
-def retrieve(q: mp.Queue):
-    while q.qsize()>0:
-        print(q.get())
+def add_process(arr: list[list[str]], text: str, id: int):
+    for i in range(len(arr)):
+        if i!=id:
+            arr[i].append(text)
 
-def childprocess(qlist: list[mp.Queue], id: int): # Responding back and forth with adding
-    # Seen: Talk to other processes, when all processes have seen a text remove it from seen and q
-    # q: Every process will upload texts here to be seen
-    # id: user Number to keep track
-    # start
-    q = qlist[id-1]
-    add_process(qlist,f"Blah {id}", id)
-    for i in range(20000000):
-        x=2
-    retrieve(q)
-    
+if __name__ == '__main__':
 
-def addingProcess(qlsit: list[mp.Queue]):
-    print("Server open to clients")
+    arr = [] # Stores text to send users
+    users = [] # Stores user information to be able to send
+    names = [] # Stores names maybe
+
     s = so.socket()
     port = 12345
     s.bind(('',port))
     s.listen(numAllowedUsers)
-    readable, _, _ = se.select([s], [], [], 0)  # timeout=0 for non-blocking poll
-    if s in readable:
-        conn, addr = s.accept()
-        # Handle new connection
+    s.setblocking(False)
 
-class AllNumsClass:
-    def __init__(self):
-        self.queue = mp.Queue()
-    def get_queue(self):
-        return self.queue
+    users.append(s)
+    arr.append([])
+    names.append("Server")
 
-if __name__ == '__main__':
+    print("Server open to clients")
+
+    while True:
+
+        read, write, nthn = se.select(users, users, [], 0)  # timeout=0 for non-blocking poll
+        for sockets in read:
+            if s is sockets:
+                conn, add = s.accept()
+                conn.setblocking(False)
+                users.append(conn)
+                arr.append([])
+                names.append("")
+                # names.append(str(conn.recv(1024).decode()))
+                # Handle new connection
+            else:
+                i = users.index(sockets)
+                try: # Read input data
+                    data = sockets.recv(4096)
+                except ConnectionResetError: # Disconnected badly
+                    data = b''
+                except BlockingIOError: # Nothing to read
+                    continue
+                if data==b'': # On disconnect
+                    sockets.close()
+                    add_process(arr,f"{names[i]} has disconnected from the server", i)
+                    users.pop(i)
+                    arr.pop(i)
+                    names.pop(i)
+                elif names[i]=="": # On first time sending data
+                    names[i] = str(data.decode())
+                    add_process(arr, f"{names[i]} has connected to spill the beans", -1)
+                else:
+                    add_process(arr, f"{names[i]}:\n{str(data.decode())}", i)
+        for sockets in write:
+            if s is sockets:
+                for txt in arr[0]:
+                    print(txt)
+                arr[0].clear()
+            else:
+                i = users.index(sockets)
+        
     
-    allPQ = AllNumsClass()
-
-    arr = [] # Texts
-    for i in range(numAllowedUsers):
-        arr.append(AllNumsClass().get_queue())
-
-    processes = []
-    for i in range(numAllowedUsers):
-        p = mp.Process(target=childprocess, args=(arr, i+1))
-        processes.append(p)
-        p.start()
-
-    # Main process starts here
-
-    addingProcess(arr)
