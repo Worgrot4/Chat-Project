@@ -54,16 +54,31 @@ if __name__ == '__main__':
                     arr.pop(i)
                     names.pop(i)
                 elif names[i]=="": # On first time sending data
-                    names[i] = str(data.decode())
+                    names[i] = str(data.decode(errors="replace"))
                     add_process(arr, f"{names[i]} has connected to spill the beans", -1)
                 else:
-                    add_process(arr, f"{names[i]}:\n{str(data.decode())}", i)
+                    add_process(arr, f"{names[i]}:\n{str(data.decode(errors="replace"))}", i)
         for sockets in write:
             if s is sockets:
                 for txt in arr[0]:
                     print(txt)
                 arr[0].clear()
-            else:
+            elif sockets in users:
                 i = users.index(sockets)
-        
-    
+                try:
+                    for j in range(len(arr[i])):
+                        txt = arr[i][0]
+                        n = sockets.send(txt.encode(errors="replace"))
+                        if n<len(txt) or n==0:
+                            arr[i][0] = txt[n:]
+                            break
+                        arr[i].pop(0)
+                        
+                except BlockingIOError:
+                    continue
+                except OSError:
+                    sockets.close()
+                    add_process(arr,f"{names[i]} has disconnected from the server", i)
+                    users.pop(i)
+                    arr.pop(i)
+                    names.pop(i)
